@@ -338,7 +338,14 @@ function loadSkillFromFile(
  * (they can only be invoked explicitly via /skill:name commands).
  */
 export function formatSkillsForPrompt(skills: Skill[]): string {
-	const visibleSkills = skills.filter((s) => !s.disableModelInvocation);
+	// Sort by name so the rendered XML is byte-stable regardless of filesystem
+	// walk order. readdirSync order varies by OS, filesystem, and pi-package
+	// install order, which would otherwise shift the cached system prompt
+	// prefix between machines and sessions.
+	const visibleSkills = skills
+		.filter((s) => !s.disableModelInvocation)
+		.slice()
+		.sort((a, b) => a.name.localeCompare(b.name));
 
 	if (visibleSkills.length === 0) {
 		return "";

@@ -305,6 +305,71 @@ describe("skills", () => {
 			expect((result.match(/<skill>/g) || []).length).toBe(2);
 		});
 
+		it("should produce identical output regardless of input order", () => {
+			// readdirSync order varies by OS, filesystem, and pi-package install
+			// order. The system prompt has to be byte-stable across machines and
+			// sessions to keep the Anthropic cache_control-marked block reusable.
+			const names = ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel", "india", "juliet"];
+			const make = (name: string): Skill =>
+				createTestSkill({
+					name,
+					description: `Skill ${name}.`,
+					filePath: `/path/${name}/SKILL.md`,
+					baseDir: `/path/${name}`,
+				});
+
+			const seededShuffle = (arr: Skill[], seed: number): Skill[] => {
+				const a = arr.slice();
+				let s = seed >>> 0;
+				for (let i = a.length - 1; i > 0; i--) {
+					s = (s * 1103515245 + 12345) >>> 0;
+					const j = s % (i + 1);
+					[a[i], a[j]] = [a[j], a[i]];
+				}
+				return a;
+			};
+
+			const baseSkills = names.map(make);
+			const seeds = [1, 42, 1337, 99999];
+			const outputs = seeds.map((seed) => formatSkillsForPrompt(seededShuffle(baseSkills, seed)));
+
+			for (let i = 1; i < outputs.length; i++) {
+				expect(outputs[i]).toBe(outputs[0]);
+			}
+		});
+
+		it("should sort skills alphabetically by name", () => {
+			const skills: Skill[] = [
+				createTestSkill({
+					name: "charlie",
+					description: "Third.",
+					filePath: "/path/c/SKILL.md",
+					baseDir: "/path/c",
+				}),
+				createTestSkill({
+					name: "alpha",
+					description: "First.",
+					filePath: "/path/a/SKILL.md",
+					baseDir: "/path/a",
+				}),
+				createTestSkill({
+					name: "bravo",
+					description: "Second.",
+					filePath: "/path/b/SKILL.md",
+					baseDir: "/path/b",
+				}),
+			];
+
+			const result = formatSkillsForPrompt(skills);
+			const alphaPos = result.indexOf("<name>alpha</name>");
+			const bravoPos = result.indexOf("<name>bravo</name>");
+			const charliePos = result.indexOf("<name>charlie</name>");
+
+			expect(alphaPos).toBeGreaterThan(-1);
+			expect(bravoPos).toBeGreaterThan(alphaPos);
+			expect(charliePos).toBeGreaterThan(bravoPos);
+		});
+
 		it("should exclude skills with disableModelInvocation from prompt", () => {
 			const skills: Skill[] = [
 				createTestSkill({

@@ -10,6 +10,8 @@
 
 - Fixed keybinding hints to show Option instead of Alt on macOS ([#4289](https://github.com/earendil-works/pi/issues/4289)).
 - Fixed the interactive update notification to render the changelog as an OSC 8 hyperlink when the terminal supports hyperlinks ([#4280](https://github.com/earendil-works/pi/issues/4280)).
+- Fixed the system prompt invalidating the Anthropic prompt cache once a day by removing the embedded `Current date:` line; the cwd line stays since sessions are pinned to a working directory.
+- Fixed `formatSkillsForPrompt` rendering skills in `readdirSync` order so the cached system prompt prefix is byte-stable across machines, sessions, and reinstalls. Skills are now sorted by name.
 
 ## [0.74.0] - 2026-05-07
 
